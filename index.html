@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Clocklator</title>
+
+<style>
+@import url('https://fonts.cdnfonts.com/css/ds-digital');
+
+body{
+  margin:0;
+  background:#111;
+  color:#fff;
+  font-family:system-ui,sans-serif;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+.hidden{display:none}
+
+.container{text-align:center}
+
+/* ===== タイトル ===== */
+.title{
+  font-size:3em;
+  margin-bottom:20px;
+}
+
+/* ===== 切替ボタン ===== */
+.switch{
+  margin-bottom:20px;
+}
+.switch button{
+  padding:10px 20px;
+  font-size:1.2em;
+  margin:0 5px;
+  cursor:pointer;
+}
+
+/* ===== 時計 ===== */
+.clock{
+  font-family:'DS-digital',monospace;
+  font-size:4em;
+}
+
+/* ===== 電卓 ===== */
+.calc{
+  background:#1c1c1c;
+  padding:22px;
+  border-radius:16px;
+  width:360px;
+  margin:auto;
+}
+
+input{
+  width:100%;
+  font-size:2.2em;
+  padding:12px;
+  text-align:right;
+  background:#000;
+  color:#fff;
+  border:none;
+  margin-bottom:12px;
+}
+
+.row{display:flex}
+
+button{
+  flex:1;
+  margin:3px;
+  padding:16px;
+  font-size:1.2em;
+  background:#333;
+  color:#fff;
+  border:none;
+  cursor:pointer;
+}
+button:hover{background:#555}
+
+.equal{flex:2;background:#0066ff}
+.equal:hover{background:#3388ff}
+
+.stop{background:#880000}
+.stop:hover{background:#cc0000}
+
+.counter-btn{background:#0066ff}
+.counter-btn:hover{background:#3399ff}
+
+/* 点滅 */
+.counter-btn.blink{
+  animation: blink 0.5s infinite alternate;
+}
+.counter-btn.blink-fast{
+  animation: blink 0.05s infinite alternate; /* ★10倍速 */
+}
+
+@keyframes blink{
+  0%{background:#0066ff}
+  100%{background:#00ffff}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <!-- タイトル -->
+  <div class="title">Clocklator©</div>
+
+  <!-- 切替 -->
+  <div class="switch">
+    <button onclick="showCalc()">電卓</button>
+    <button onclick="showClock()">時計</button>
+  </div>
+
+  <!-- 時計画面 -->
+  <div id="clockView">
+    <div class="clock" id="clock"></div>
+  </div>
+
+  <!-- 電卓画面 -->
+  <div id="calcView" class="hidden">
+    <div class="calc">
+      <input id="display" readonly>
+
+      <div class="row">
+        <button class="stop" onclick="stopCounter()">S</button>
+        <button id="counterC" class="counter-btn" onclick="toggleHashCounter()">C</button>
+        <button onclick="backspace()">⌫</button>
+        <button onclick="addOp('^')">^</button>
+      </div>
+
+      <div class="row">
+        <button onclick="add('7')">7</button>
+        <button onclick="add('8')">8</button>
+        <button onclick="add('9')">9</button>
+        <button onclick="addOp('/')">÷</button>
+      </div>
+
+      <div class="row">
+        <button onclick="add('4')">4</button>
+        <button onclick="add('5')">5</button>
+        <button onclick="add('6')">6</button>
+        <button onclick="addOp('*')">×</button>
+      </div>
+
+      <div class="row">
+        <button onclick="add('1')">1</button>
+        <button onclick="add('2')">2</button>
+        <button onclick="add('3')">3</button>
+        <button onclick="addOp('-')">−</button>
+      </div>
+
+      <div class="row">
+        <button onclick="add('0')">0</button>
+        <button onclick="addDot()">.</button>
+        <button onclick="addOp('+')">+</button>
+        <button class="equal" onclick="calculate()">＝</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ===== 表示切替 ===== */
+const clockView=document.getElementById("clockView");
+const calcView=document.getElementById("calcView");
+
+function showClock(){
+  clockView.classList.remove("hidden");
+  calcView.classList.add("hidden");
+}
+function showCalc(){
+  calcView.classList.remove("hidden");
+  clockView.classList.add("hidden");
+}
+
+/* ===== 時計 ===== */
+function updateClock(){
+  const n=new Date(),h=n.getHours();
+  clock.textContent=
+    `${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()} `
+   +`${h<12?"午前":"午後"} ${((h%12)||12)}:${String(n.getMinutes()).padStart(2,"0")}:${String(n.getSeconds()).padStart(2,"0")}`;
+}
+setInterval(updateClock,1000);updateClock();
+
+/* ===== 電卓 ===== */
+const disp=document.getElementById("display");
+
+function add(v){disp.value+=v}
+function addDot(){
+  const p=disp.value.split(/[\+\-\*\/\^]/).pop();
+  if(!p.includes(".")) disp.value+=p===""?"0.":".";
+}
+function addOp(o){
+  if("+-*/^".includes(disp.value.slice(-1)))
+    disp.value=disp.value.slice(0,-1)+o;
+  else disp.value+=o;
+}
+function backspace(){disp.value=disp.value.slice(0,-1)}
+
+function factorial(n){
+  if(n<0||!Number.isInteger(n)) return NaN;
+  let r=1;for(let i=2;i<=n;i++)r*=i;
+  return r;
+}
+function calculate(){
+  try{
+    let e=disp.value
+      .replace(/(\d+(\.\d+)?)!/g,(_,n)=>factorial(+n))
+      .replace(/\^/g,"**");
+    disp.value=Function("return "+e)();
+  }catch{disp.value="Error"}
+}
+
+/* ===== 裏カウンター ===== */
+let hc=null,boost=false;
+const counterC=document.getElementById("counterC");
+
+function startCounter(){
+  if(hc) return;
+  let c=Number(location.hash.slice(1))||0;
+  hc=setInterval(()=>{
+    c+=boost?10:1;
+    location.hash=c;
+  },10);
+  updateBlink();
+}
+function stopCounter(){
+  clearInterval(hc);
+  hc=null;
+  boost=false;
+  counterC.classList.remove("blink","blink-fast");
+}
+function toggleHashCounter(){
+  hc?stopCounter():startCounter();
+}
+function updateBlink(){
+  counterC.classList.remove("blink","blink-fast");
+  if(!hc) return;
+  counterC.classList.add(boost?"blink-fast":"blink");
+}
+
+/* ===== キーボード ===== */
+document.addEventListener("keydown",e=>{
+  if(/[0-9]/.test(e.key)) add(e.key);
+  else if("+-*/^".includes(e.key)) addOp(e.key);
+  else if(e.key===".") addDot();
+  else if(e.key==="Backspace") backspace();
+  else if(e.key==="Enter") calculate();
+
+  if(e.shiftKey&&(e.key==="z"||e.key==="Z")){
+    boost=true; startCounter(); updateBlink();
+  }
+  if(e.key==="¥"||e.key==="\\"){
+    toggleHashCounter(); updateBlink();
+  }
+});
+document.addEventListener("keyup",e=>{
+  if(e.key==="z"||e.key==="Z"){
+    boost=false; updateBlink();
+  }
+});
+</script>
+</body>
+</html>
